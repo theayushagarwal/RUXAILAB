@@ -50,6 +50,38 @@ const SCALE_CONFIG = {
   'tam-3': 5
 }
 
+// Items of the TAM-1 ease of use section that describe a problem (cumbersome,
+// rigid, frustrating, confusing, dependent on the manual)
+const TAM1_NEGATIVE_EASE_OF_USE_ITEMS = [1, 2, 3, 6, 8]
+
+/**
+ * Turn saved answers so that a higher value always means more acceptance.
+ * The TAM-1 form saves 1 for "Strongly Agree" and 7 for "Strongly Disagree",
+ * so its positive items are flipped. TAM-2 and TAM-3 already go the right way.
+ */
+export function orientTAMAnswers(answers, version) {
+  if (version !== 'tam-1') return answers
+
+  const flip = (values, skippedItems = []) =>
+    Array.isArray(values)
+      ? values.map((value, index) =>
+          typeof value === 'number' && !skippedItems.includes(index)
+            ? SCALE_CONFIG['tam-1'] + 1 - value
+            : value,
+        )
+      : values
+
+  return {
+    ...answers,
+    perceivedUsefulness: flip(answers.perceivedUsefulness),
+    perceivedEaseOfUse: flip(
+      answers.perceivedEaseOfUse,
+      TAM1_NEGATIVE_EASE_OF_USE_ITEMS,
+    ),
+    attitudeTowardUsing: flip(answers.attitudeTowardUsing),
+  }
+}
+
 function processDimension(answers, config, scale) {
   if (!answers[config.key]) return null
   
@@ -70,10 +102,12 @@ export function calculateTAMScore(answers, version = 'tam-1') {
   const config = TAM_DIMENSION_CONFIGS[version] || TAM_DIMENSION_CONFIGS['tam-1']
   const scale = SCALE_CONFIG[version] || 7
   
+  const orientedAnswers = orientTAMAnswers(answers, version)
+
   // Process all dimensions for this version
   const dimensions = {};
   config.forEach(dimensionConfig => {
-    const result = processDimension(answers, dimensionConfig, scale)
+    const result = processDimension(orientedAnswers, dimensionConfig, scale)
     if (result) {
       dimensions[dimensionConfig.key] = result
     }

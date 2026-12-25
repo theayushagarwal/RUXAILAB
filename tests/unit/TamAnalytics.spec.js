@@ -141,6 +141,47 @@ describe('TamAnalytics', () => {
     wrapper.unmount()
   })
 
+  it('scores TAM-1 agreement as acceptance in the overall score and the chart', () => {
+    // TamForm1 saves 1 for "Strongly Agree" and 7 for "Strongly Disagree"
+    const cumbersomeItems = [1, 2, 3, 6, 8]
+    const likes = {
+      perceivedUsefulness: Array(10).fill(1),
+      perceivedEaseOfUse: Array.from({ length: 10 }, (_, index) =>
+        cumbersomeItems.includes(index) ? 7 : 1,
+      ),
+    }
+    const dislikes = {
+      perceivedUsefulness: Array(10).fill(7),
+      perceivedEaseOfUse: likes.perceivedEaseOfUse.map((value) => 8 - value),
+    }
+    expect(calculateTAMScore(likes, 'tam-1').overallScore).toBe(100)
+    expect(calculateTAMScore(dislikes, 'tam-1').overallScore).toBe(0)
+
+    mockStore.getters.test = {
+      testStructure: { userTasks: [{ taskType: 'tam-1' }] },
+    }
+    mockStore.getters.visibleUserAnswers = {
+      participant: { fullName: 'Alice', tasks: [{ tamAnswers: likes }] },
+    }
+    const wrapper = shallowMount(TamAnalytics)
+    expect(wrapper.vm.scatterPlotData).toEqual([
+      { respondent: 'Alice', usefulness: 100, easeOfUse: 100 },
+    ])
+    wrapper.unmount()
+  })
+
+  it('keeps the TAM-2 and TAM-3 scale direction and skipped TAM-1 answers', () => {
+    const agree = (value) => ({ perceivedUsefulness: [value, value] })
+    expect(calculateTAMScore(agree(7), 'tam-2').overallScore).toBe(100)
+    expect(calculateTAMScore(agree(5), 'tam-3').overallScore).toBe(100)
+
+    const { perceivedUsefulness } = calculateTAMScore(
+      { perceivedUsefulness: [null, 1, undefined] },
+      'tam-1',
+    ).dimensions
+    expect(perceivedUsefulness).toMatchObject({ score: 100, count: 1 })
+  })
+
   it('exports getTAMAcceptanceLevel and returns expected acceptance labels', () => {
     expect(getTAMAcceptanceLevel(85)).toBe('Very High')
     expect(getTAMAcceptanceLevel(65)).toBe('High')

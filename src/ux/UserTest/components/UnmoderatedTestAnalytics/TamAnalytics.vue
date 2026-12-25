@@ -380,7 +380,7 @@
 // Force cache bust: v2
 import { ref, computed, watchEffect } from 'vue'
 import { useStore } from 'vuex'
-import { calculateTAMScore } from '../../utils/tamCalculator'
+import { calculateTAMScore, orientTAMAnswers } from '../../utils/tamCalculator'
 import { Scatter } from 'vue-chartjs'
 import {
   Chart as ChartJS,
@@ -740,9 +740,8 @@ const scatterPlotData = computed(() => {
       return
     }
 
-    const answers = item.tamAnswers
-
     const itemVersion = item.taskType // 'tam-1', 'tam-2', 'tam-3'
+    const answers = orientTAMAnswers(item.tamAnswers, itemVersion)
     const { puValues, euValues } = getPUandEUValues(answers, itemVersion)
 
     // Calculate averages (convert from scale to 0-100)
